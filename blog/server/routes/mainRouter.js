@@ -1,6 +1,6 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const Post = require('../models/Post');
+const Post = require("../models/Post");
 
 // Routes
 
@@ -8,37 +8,88 @@ const Post = require('../models/Post');
  * GET /
  * HOME
  */
+router.get("", async (req, res) => {
+  try {
+    const locals = {
+      title: "NodeJs Blog",
+      description: "Simple Blog created with NodeJs, Express & MongoDb.",
+    };
 
-router.get('', async (req, res) => {
-    try {
-        const locals = {
-        title: "NodeJs Blog",
-        description: "Simple Blog created with NodeJs, Express & MongoDb."
-        }
+    let perPage = 6;
+    let page = req.query.page || 1; // grab the page query from the url, for example 'page=2' from  localhost:5000?page=2
 
-        let perPage = 6;
-        let page = req.query.page || 1; // grab the page query from the url, for example 'page=2' from  localhost:5000?page=2
+    const data = await Post.aggregate([{ $sort: { createdAt: -1 } }])
+      .skip(perPage * page - perPage)
+      .limit(perPage)
+      .exec();
 
-        const data = await Post.aggregate([ { $sort: { createdAt: -1 }}])
-        .skip(perPage * page - perPage)
-        .limit(perPage)
-        .exec();
+    const count = await Post.countDocuments();
+    const nextPage = parseInt(page) + 1;
+    const hasNextPage = nextPage <= Math.ceil(count / perPage);
 
-        const count = await Post.countDocuments();
-        const nextPage = parseInt(page) + 1;
-        const hasNextPage = nextPage <= Math.ceil(count / perPage);
-
-        res.render('index', { locals, data, current: page, nextPage: hasNextPage ? nextPage : null });
-    } catch (error) {
-        console.log(error);
-    }   
+    res.render("index", {
+      locals,
+      data,
+      current: page,
+      nextPage: hasNextPage ? nextPage : null,
+    });
+  } catch (error) {
+    console.log(error);
+  }
 });
 
+/**
+ * GET /
+ * Post :id
+ */
+router.get("/post/:id", async (req, res) => {
+  try {
+    let slug = req.params.id;
 
+    const data = await Post.findById({ _id: slug });
 
+    const locals = {
+      title: data.title,
+      description: "Simple Blog created with NodeJs, Express & MongoDb.",
+    };
 
-router.get('/about', (req, res) => {
-    res.render('about');
+    res.render("post", { locals, data });
+  } catch (error) {
+    console.log(error);
+  }
+});
+
+/**
+ * POST /
+ * Post - searchTerm
+ */
+router.post("/search", async (req, res) => {
+  try {
+    const locals = {
+      title: "Search",
+      description: "Simple Blog created with NodeJs, Express & MongoDb.",
+    };
+    let searchTerm = req.body.searchTerm;
+    const searchNoSpecialChar = searchTerm.replace(/[^a-zA-Z0-9]/g, ""); // Remove special characters from search
+
+    const data = await Post.find({
+      $or: [
+        { title: { $regex: new RegExp(searchNoSpecialChar, "i") } },
+        { body: { $regex: new RegExp(searchNoSpecialChar, "i") } },
+      ],
+    });
+
+    res.render("search", {
+      data,
+      locals,
+    });
+  } catch (error) {
+    console.log(error);
+  }
+});
+
+router.get("/about", (req, res) => {
+  res.render("about");
 });
 
 // function insertPostData () {
