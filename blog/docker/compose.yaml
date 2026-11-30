@@ -1,0 +1,26 @@
+services:
+  mongo:
+    image: mongo
+    restart: always
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: pass
+    volumes:
+      - mongodb:/data/db
+      - mongoconfig:/data/configdb
+
+  mongoku:
+    image: huggingface/mongoku
+    restart: always
+    ports:
+      - "127.0.0.1:3100:3100"
+    environment:
+      MONGOKU_DEFAULT_HOST: "mongodb://root:pass@mongo:27017/?authSource=admin"
+    depends_on:
+      - mongo
+
+volumes:
+  mongodb:
+  mongoconfig:
