@@ -10,18 +10,16 @@ Following along with [Make a blog with Node.js, Express and MongoDB](https://www
 
 ## EJS Layouts
 
-### Packages
+Two packages are required:
 
-NPM depencies:
-
-- ejs
-- express-ejs-layouts
+- _ejs_
+- _express-ejs-layouts_
 
 ### Set up EJS Layouts
 
-`/app.js`
-
 ```js
+// app.js
+
 // Import EJS Layouts
 const expressLayout = require("express-ejs-layouts");
 
@@ -35,9 +33,9 @@ By default, Express sets the default views folder to `<project root>/views`, so 
 
 ### Define default Layout
 
-`/views/layouts/main.ejs`
-
 ```html
+<!-- views > layouts > main.ejs -->
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -56,9 +54,10 @@ By default, Express sets the default views folder to `<project root>/views`, so 
 ### Define a View
 
 The Express-EJS-Layouts package will take this view and use the default layout (defined above) to render the page.
-`/views/index.ejs`
 
 ```html
+<!-- views > index.ejs -->
+
 <h1>Home</h1>
 ```
 
@@ -66,22 +65,30 @@ The Express-EJS-Layouts package will take this view and use the default layout (
 
 Render `/views/index.ejs` view using `/views/layouts/main.ejs` as layout.
 
-`/server/routes/mainRouter.js`
-
 ```js
+// server > routes > mainRouter.js
+
 router.get("", (req, res) => {
   res.render("index"); // Renders view: /views/index.ejs
 });
 ```
 
-## Handling Form Data
+To set a custom layout for a single render, pass the custum layout as a local variable called `layout`:
+
+```js
+// server > routes > adminRouter.js
+
+// ...
+res.render("admin/login", { layout: "../views/layouts/admin" }); // Renders view: views/admin/login.ejs; Uses layout: /views/layouts/admin.ejs
+// ...
+```
+
+## Accessing Form Data
 
 Two types of middleware need to be added to `app.js` to parse incoming request bodies:
 
 - `express.urlencoded({ extended: true })` to parse bodies with the `application/x-ww-form-urlencoded` content type (e.g. `title=Hello&author=Sam`), commonly sent by HTML forms. `extended: true` also supports nested objects and arrays using bracket notation.
 - `express.json()` to parse bodies with the `application/json` content type (e.g. `{"title":"Hello"}`).
-
-Example code snippet:
 
 ```js
 // app.js
@@ -91,3 +98,97 @@ app.use(express.json());
 ```
 
 The resulting data is made available through `req.body`.
+
+## Session Cookies
+
+Session cookies work by temporarily storing a unique identifier in your browser. When you visit a website, the server generates a session ID and sends it to your browser as a session cookie. This ID acts as a key, allowing the server to recognize your interactions and provide the appropriate data.
+
+More information: [session middleware · Express.js](https://expressjs.com/en/resources/middleware/session/).
+
+Two packages are required:
+
+- _express-session_
+- A session store package, like _connect-mongo_ (see [session middleware > compatible session stores · Express.js](https://expressjs.com/en/resources/middleware/session/#compatible-session-stores))
+
+```js
+// app.js
+
+const session = require("express-session");
+const { MongoStore } = require("connect-mongo");
+
+app.use(
+  session({
+    secret: "keyboard cat", // used to sign the session ID cookie
+    resave: false, // usually set to false
+    saveUninitialized: true, // save the session even if it is not modified
+    store: MongoStore.create({
+      // define where the sessions are stored
+      mongoUrl: process.env.MONGODB_URI,
+    }),
+  }),
+);
+```
+
+## Handling Authorization
+
+Packages needed:
+
+- _bcrypt_ for encrypting and comparing passwords
+- _jsonwebtoken_ for creating a web token
+
+A register and login form are rendered from `views > admin > login.ejs`. Both of them are simple forms that post the username and password entered by the user. In this application, the register form initiates a post request to `/register` and the login form to `/admin`.
+
+### Registration
+
+On registering a new user, try to create a new user in the database with the username and the hashed password, and handle any errors that may occur (like a username that is not unique). Log all other errors.
+
+```js
+// server > routes > adminRouter.js
+
+const bcrypt = require("bcrypt");
+
+// ...
+const hashedPassword = await bcrypt.hash(password, 10);
+// ...
+```
+
+See [Error Codes - Database Manual - MongoDB Docs](https://www.mongodb.com/docs/manual/reference/error-codes/) for more error codes.
+
+### Login
+
+On a login attempt, check the username by comparing the plain text, and check the password with the help of _bcrypt_:
+
+```js
+// server > routes > adminRouter.js
+
+// ...
+const isPasswordValid = await bcrypt.compare(password, user.password);
+// ...
+```
+
+If the credentials are valid, create a cookie that holds the user id, signed by the server so that it can be later verified:
+
+```js
+// server > routes > adminRouter.js
+
+const jwt = require("jsonwebtoken");
+
+// ...
+const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET); // returns JWT signed by server
+res.cookie("token", token, { httpOnly: true }); // send cookie containing JWT
+// ...
+```
+
+### Securing Routes
+
+Set up a middleware function that looks for a login cookie signed by the server, and only lets the user continue if the cookie is present and valid.
+
+```js
+// server > routes > adminRouter.js
+
+const token = req.cookies.token;
+
+const decoded = jwt.verify(token, jwtSecret); // verify the token
+```
+
+Add this middleware to any
