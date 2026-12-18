@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const expressLayout = require("express-ejs-layouts");
 const session = require("express-session");
+const cookieParser = require("cookie-parser");
 const { MongoStore } = require("connect-mongo");
 
 const connectDB = require("./server/config/db");
@@ -13,6 +14,7 @@ const PORT = 5000 || process.env.PORT;
 // Connect to DB
 connectDB();
 
+app.use(cookieParser());
 app.use(express.urlencoded({ extended: true })); // parse urlencoded request types
 app.use(express.json()); // parse json request types
 

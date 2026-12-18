@@ -135,8 +135,11 @@ Packages needed:
 
 - _bcrypt_ for encrypting and comparing passwords
 - _jsonwebtoken_ for creating a web token
+- _cookie-parser_ for parsing cookies in the request body
 
 A register and login form are rendered from `views > admin > login.ejs`. Both of them are simple forms that post the username and password entered by the user. In this application, the register form initiates a post request to `/register` and the login form to `/admin`.
+
+After a successfull login, a web token is created and saved as a cookie. This cookie can then be used to verify authorization to restricted routes.
 
 ### Registration
 
@@ -181,14 +184,27 @@ res.cookie("token", token, { httpOnly: true }); // send cookie containing JWT
 
 ### Securing Routes
 
+Add the `cookie-parser` middleware to `app.js` to parse cookies in the request body:
+
+```js
+// app.js
+
+const cookieParser = require("cookie-parser");
+
+//...
+app.use(cookieParser());
+```
+
 Set up a middleware function that looks for a login cookie signed by the server, and only lets the user continue if the cookie is present and valid.
 
 ```js
 // server > routes > adminRouter.js
 
 const token = req.cookies.token;
+//...
 
 const decoded = jwt.verify(token, jwtSecret); // verify the token
+...
 ```
 
-Add this middleware to any
+Add this middleware to any routes that need to be restricted.

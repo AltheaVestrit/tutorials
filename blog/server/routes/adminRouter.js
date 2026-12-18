@@ -76,7 +76,7 @@ router.post("/admin", async (req, res) => {
  * GET /
  * Admin - Dashboard
  */
-router.get("/dashboard", async (req, res) => {
+router.get("/dashboard", authMiddleware, async (req, res) => {
   res.render("admin/dashboard");
 });
 
