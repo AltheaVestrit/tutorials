@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const expressLayout = require("express-ejs-layouts");
+const methodOverride = require("method-override");
 const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const { MongoStore } = require("connect-mongo");
@@ -14,9 +15,10 @@ const PORT = 5000 || process.env.PORT;
 // Connect to DB
 connectDB();
 
-app.use(cookieParser());
 app.use(express.urlencoded({ extended: true })); // parse urlencoded request types
 app.use(express.json()); // parse json request types
+app.use(cookieParser());
+app.use(methodOverride("_method"));
 
 app.use(
   session({

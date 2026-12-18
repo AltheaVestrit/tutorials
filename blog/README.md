@@ -4,9 +4,10 @@ Following along with [Make a blog with Node.js, Express and MongoDB](https://www
 
 ## Log
 
-| Date       | Entry                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 23-11-2026 | Continue at: [PART 3](https://www.youtube.com/watch?v=MruZEGPibC4&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=3) @7:44. |
+| Date       | Entry                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 18-12-2026 | Continue at: [PART 10](https://www.youtube.com/watch?v=gR1Zlu4u58g&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=10) @5:42 |
+| 23-11-2026 | Continue at: [PART 3](https://www.youtube.com/watch?v=MruZEGPibC4&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=3) @7:44   |
 
 ## EJS Layouts
 
@@ -208,3 +209,33 @@ const decoded = jwt.verify(token, jwtSecret); // verify the token
 ```
 
 Add this middleware to any routes that need to be restricted.
+
+## Method Override
+
+The `method-override` middleware enables the use of HTTP verbs such as PUT or DELETE in places where the client doesn't support it (for example when the client uses an older browser). First, import the middleware and set up the application to use it.
+
+```js
+// app.js
+const methodOverride = require("method-override");
+
+// ...
+app.use(methodOverride("_method"));
+```
+
+The `"_method"` part indicates that the HTTP method will be defined using a query value. See [method-override middleware • Express.js](https://expressjs.com/en/resources/middleware/method-override/) for more information.
+
+In an HTML form, indicate the method like this:
+
+```html
+<!-- views > admin > edit-post.ejs -->
+<form action="/edit-post/<%= data._id %>?_method=PUT" method="POST">
+  <!-- ... -->
+</form>
+```
+
+In the routing, simply use the modern method (put, delete, etc.):
+
+```js
+// server > routes > adminRouter.js
+router.put();
+```
