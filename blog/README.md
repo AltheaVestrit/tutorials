@@ -4,10 +4,10 @@ Following along with [Make a blog with Node.js, Express and MongoDB](https://www
 
 ## Log
 
-| Date       | Entry                                                                                                                      |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 18-12-2026 | Continue at: [PART 10](https://www.youtube.com/watch?v=gR1Zlu4u58g&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=10) @5:42 |
-| 23-11-2026 | Continue at: [PART 3](https://www.youtube.com/watch?v=MruZEGPibC4&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=3) @7:44   |
+| Date       | Entry                                                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 18-12-2026 | Continue at: [PART 10](https://www.youtube.com/watch?v=gR1Zlu4u58g&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=10) @11:20 |
+| 23-11-2026 | Continue at: [PART 3](https://www.youtube.com/watch?v=MruZEGPibC4&list=PL4cUxeGkcC9hAJ-ARcYq_z6lDZV7kT1xD&index=3) @7:44    |
 
 ## EJS Layouts
 
@@ -183,6 +183,27 @@ res.cookie("token", token, { httpOnly: true }); // send cookie containing JWT
 // ...
 ```
 
+### Logout
+
+Set up a `/logout` route that clears the JWT cookie and redirects to the home page. It is important that the options of the `clearCookie` method match exactly with the options that were set when the cookie was created.
+
+```js
+// server > routes > adminRouter.js
+
+router.get("/logout", async (req, res) => {
+  res.clearCookie("token", { httpOnly: true });
+  res.redirect("/");
+});
+```
+
+Now simply refer to the `/logout` route on the logout link.
+
+```html
+<!-- views > partials > header_admin.ejs -->
+
+<a href="/logout">Logout</a>
+```
+
 ### Securing Routes
 
 Add the `cookie-parser` middleware to `app.js` to parse cookies in the request body:
@@ -216,6 +237,7 @@ The `method-override` middleware enables the use of HTTP verbs such as PUT or DE
 
 ```js
 // app.js
+
 const methodOverride = require("method-override");
 
 // ...
@@ -228,14 +250,58 @@ In an HTML form, indicate the method like this:
 
 ```html
 <!-- views > admin > edit-post.ejs -->
+
 <form action="/edit-post/<%= data._id %>?_method=PUT" method="POST">
   <!-- ... -->
 </form>
 ```
 
-In the routing, simply use the modern method (put, delete, etc.):
+In the routing, simply use the modern method (put, delete, etc.) as the HTTP verb:
 
 ```js
 // server > routes > adminRouter.js
+
 router.put();
+```
+
+## Passing JS functions to EJS View Engine
+
+First create the required JS functions and export them.
+
+```js
+// server > helpers > routeHelpers.js
+
+function isActiveRoute(route, currentRoute) {
+  // ...
+}
+
+module.exports = { isActiveRoute };
+```
+
+Import them in the main `app.js` file and add them to `res.locals`, so they are available to subrouters
+
+```js
+// app.js
+
+const { isActiveRoute } = require("./server/helpers/routeHelpers");
+
+// ...
+res.locals.isActiveRoute = isActiveRoute;
+```
+
+The function can now be passed to any ejs view.
+
+```js
+// server > routes > mainRouter.js
+
+// ...
+res.render("index", {
+  locals,
+  data,
+  current: page,
+  nextPage: hasNextPage ? nextPage : null,
+  isActiveRoute: res.locals.isActiveRoute,
+  currentRoute: req.path,
+});
+// ...
 ```

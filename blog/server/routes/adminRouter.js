@@ -182,6 +182,15 @@ router.delete("/delete-post/:id", authMiddleware, async (req, res) => {
 });
 
 /**
+ * GET /
+ * Admin - Logout
+ */
+router.get("/logout", async (req, res) => {
+  res.clearCookie("token", { httpOnly: true });
+  res.redirect("/");
+});
+
+/**
  * POST /
  * Admin - Register
  */
